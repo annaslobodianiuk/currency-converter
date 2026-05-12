@@ -1,50 +1,65 @@
-import 'react-native-reanimated';
-import { DarkTheme, DefaultTheme } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
-import * as SplashScreen from 'expo-splash-screen';
-import * as React from 'react';
-import { useColorScheme } from 'react-native';
+import React, { useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { Colors } from './constants/Colors';
-import { Navigation } from './navigation';
+import MainTabNavigator from './navigation/MainTabNavigator';
+import HistoryScreen from './screens/HistoryScreen';
+import LoginScreen from './screens/LoginScreen';
 
-SplashScreen.preventAutoHideAsync();
+import { HistoryProvider } from './context/HistoryContext';
+import { ProfileProvider } from './context/ProfileContext';
+import { RatesProvider } from './context/RatesContext';
+import { RulesProvider } from './context/RulesContext';
+import { SocketRatesProvider } from './context/SocketRatesContext';
+import { BiometricProvider } from './context/BiometricContext';
 
-export function App() {
-  const colorScheme = useColorScheme();
-  const [loaded] = useFonts({
-    SpaceMono: require('./assets/fonts/SpaceMono-Regular.ttf'),
-  });
+export type RootStackParamList = {
+    MainTabs: undefined;
+    History: undefined;
+};
 
-  if (!loaded) {
-    // Async font loading only occurs in development.
-    return null;
-  }
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 
-  const theme =
-    colorScheme === 'dark'
-      ? {
-          ...DarkTheme,
-          colors: { ...DarkTheme.colors, primary: Colors[colorScheme ?? 'light'].tint },
-        }
-      : {
-          ...DefaultTheme,
-          colors: { ...DefaultTheme.colors, primary: Colors[colorScheme ?? 'light'].tint },
-        };
+function AppContent() {
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  return (
-    <Navigation
-      theme={theme}
-      linking={{
-        enabled: 'auto',
-        prefixes: [
-          // Change the scheme to match your app's scheme defined in app.json
-          'helloworld://',
-        ],
-      }}
-      onReady={() => {
-        SplashScreen.hideAsync();
-      }}
-    />
-  );
+    if (!isLoggedIn) {
+        return <LoginScreen onLoginSuccess={() => setIsLoggedIn(true)} />;
+    }
+
+    return (
+        <NavigationContainer>
+            <RootStack.Navigator>
+                <RootStack.Screen
+                    name="MainTabs"
+                    component={MainTabNavigator}
+                    options={{ headerShown: false }}
+                />
+
+                <RootStack.Screen
+                    name="History"
+                    component={HistoryScreen}
+                    options={{ title: 'Історія' }}
+                />
+            </RootStack.Navigator>
+        </NavigationContainer>
+    );
+}
+
+export default function App() {
+    return (
+        <BiometricProvider>
+            <ProfileProvider>
+                <RatesProvider>
+                    <RulesProvider>
+                        <HistoryProvider>
+                            <SocketRatesProvider>
+                                <AppContent />
+                            </SocketRatesProvider>
+                        </HistoryProvider>
+                    </RulesProvider>
+                </RatesProvider>
+            </ProfileProvider>
+        </BiometricProvider>
+    );
 }
